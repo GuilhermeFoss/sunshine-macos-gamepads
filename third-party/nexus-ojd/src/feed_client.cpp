@@ -186,11 +186,21 @@ ConnectResult FeedClient::connect(const FeedConfig &config) {
     return {ConnectError::handshake_failed, "no Challenge received", {}};
   }
 
+  // Select a supported version from the endpoint Challenge. Legacy endpoints
+  // may omit the field, in which case the original wire version applies.
+  api_version_ = kApiVersion;
+  if (challenge->api_version == kApiVersion08) {
+    api_version_ = kApiVersion08;
+  } else if (!challenge->api_version.empty() && challenge->api_version != kApiVersion) {
+    close_socket();
+    return {ConnectError::unsupported_api, "unsupported Challenge protocol version", {challenge->api_version}};
+  }
+
   // 2. Hello
   const std::string hello = config.token.empty()
-                                ? build_hello_signature_grant()
+                                ? build_hello_signature_grant(api_version_)
                                 : build_hello_token(config.token_name, config.token,
-                                                    challenge->nonce);
+                                                    challenge->nonce, api_version_);
   if (!write_line(hello)) {
     close_socket();
     return {ConnectError::io_failed, "could not send Hello", {}};
@@ -218,7 +228,7 @@ ConnectResult FeedClient::connect(const FeedConfig &config) {
   service_version_ = welcome->version;
 
   // 4. FeedRequest
-  if (!write_line(build_feed_request(config.persona))) {
+  if (!write_line(build_feed_request(config.persona, api_version_))) {
     close_socket();
     return {ConnectError::io_failed, "could not send FeedRequest", {}};
   }
@@ -247,7 +257,7 @@ bool FeedClient::send_frame(const Frame &frame) {
   if (!connected_) {
     return false;
   }
-  if (!write_line(build_frame(frame))) {
+  if (!write_line(build_frame(frame, api_version_))) {
     connected_ = false;
     return false;
   }
@@ -258,7 +268,7 @@ bool FeedClient::send_keepalive() {
   if (!connected_) {
     return false;
   }
-  if (!write_line(build_keepalive())) {
+  if (!write_line(build_keepalive(api_version_))) {
     connected_ = false;
     return false;
   }
@@ -300,7 +310,7 @@ void FeedClient::disconnect() {
   // Ask for drained confirmation, but never block teardown on it: OJD drops
   // the pad immediately when the connection closes.
   if (connected_) {
-    if (write_line(build_drain())) {
+    if (write_line(build_drain(api_version_))) {
       auto reply = read_reply();
       if (reply && reply->kind == "Drained") {
         // Ideal path: every queued frame played.

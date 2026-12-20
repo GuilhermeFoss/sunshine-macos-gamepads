@@ -77,7 +77,8 @@ Requires macOS 14.2+, an Apple silicon or Intel Mac, and a Moonlight client.
 
 Download the macOS DMG from the
 [latest release](https://github.com/xsyetopz/OpenJoystickDriver/releases), drag **OpenJoystickDriver.app** into
-Applications, and open it.
+Applications, and open it. The bridge supports OpenJoystickDriver 0.8 (endpoint API `v1alpha6`)
+and older builds that use `v1alpha2`.
 
 ```sh
 open /Applications/OpenJoystickDriver.app

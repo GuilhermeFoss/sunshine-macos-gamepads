@@ -146,6 +146,9 @@ class Parser {
     if (key == "kind") {
       return parse_string(reply.kind);
     }
+    if (key == "apiVersion") {
+      return parse_string(reply.api_version);
+    }
     if (key == "version") {
       return parse_string(reply.version);
     }

@@ -23,6 +23,8 @@ struct Reply;
 /// The only endpoint version this client speaks. OJD accepts exactly the values
 /// it lists in details.supportedAPIVersions; an alpha may bump this.
 inline constexpr std::string_view kApiVersion{"openjoystickdriver/v1alpha2"};
+/// Protocol version used by OpenJoystickDriver 0.8.
+inline constexpr std::string_view kApiVersion08{"openjoystickdriver/v1alpha6"};
 
 /// Virtual gamepad personas OJD can present. They name no operating system.
 enum class Persona {
@@ -106,22 +108,23 @@ void append_json_string(std::string &out, std::string_view text);
 
 /// {"apiVersion":...,"kind":"Hello","scopes":["Control"],"tokenName":...,"proof":...}
 [[nodiscard]] std::string build_hello_token(
-    std::string_view token_name, std::string_view token, std::string_view nonce);
+    std::string_view token_name, std::string_view token, std::string_view nonce,
+    std::string_view api_version = kApiVersion);
 
 /// {"apiVersion":...,"kind":"Hello","scopes":["Control"]} for a signature grant.
-[[nodiscard]] std::string build_hello_signature_grant();
+[[nodiscard]] std::string build_hello_signature_grant(std::string_view api_version = kApiVersion);
 
 /// {"apiVersion":...,"kind":"FeedRequest","as":"SDLCompatible"}
-[[nodiscard]] std::string build_feed_request(Persona persona);
+[[nodiscard]] std::string build_feed_request(Persona persona, std::string_view api_version = kApiVersion);
 
 /// {"apiVersion":...,"kind":"Frame",...}
-[[nodiscard]] std::string build_frame(const Frame &frame);
+[[nodiscard]] std::string build_frame(const Frame &frame, std::string_view api_version = kApiVersion);
 
 /// {"apiVersion":...,"kind":"KeepAlive"}
-[[nodiscard]] std::string build_keepalive();
+[[nodiscard]] std::string build_keepalive(std::string_view api_version = kApiVersion);
 
 /// {"apiVersion":...,"kind":"Drain"}
-[[nodiscard]] std::string build_drain();
+[[nodiscard]] std::string build_drain(std::string_view api_version = kApiVersion);
 
 /// A rumble request OJD received from a game and forwarded to the feed client.
 /// Intensities are 0..65535, matching OJD's wire range.

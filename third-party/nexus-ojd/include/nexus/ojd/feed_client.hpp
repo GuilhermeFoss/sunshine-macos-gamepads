@@ -105,6 +105,7 @@ class FeedClient {
   bool connected_ = false;
   FeedConfig config_;
   std::string service_version_;
+  std::string_view api_version_ = kApiVersion;  ///< Supported version selected for this connection.
   std::string read_buffer_;
 };
 

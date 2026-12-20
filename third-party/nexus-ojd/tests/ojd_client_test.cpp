@@ -527,38 +527,38 @@ class FakeEndpoint {
     timeout.tv_usec = 50'000;
     ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
 
-    send_line(fd, R"({"apiVersion":"openjoystickdriver/v1alpha2","kind":"Challenge","nonce":")" +
+    send_line(fd, R"({"apiVersion":")" + std::string(api_version_) + R"(","kind":"Challenge","nonce":")" +
                       nonce_ + R"("})");
 
     const std::string hello = read_line(fd);
     hello_ = hello;
 
     const std::string scopes = omit_control_ ? R"(["Read"])" : R"(["Control"])";
-    send_line(fd, R"({"apiVersion":"openjoystickdriver/v1alpha2","kind":"Welcome","version":"0.6.0-alpha.2","scopes":)" +
+    send_line(fd, R"({"apiVersion":")" + std::string(api_version_) + R"(","kind":"Welcome","version":"0.6.0-alpha.2","scopes":)" +
                       scopes + "}");
 
     const std::string feed = read_line(fd);
     feed_request_ = feed;
 
     if (!refuse_code_.empty()) {
-      send_line(fd, R"({"apiVersion":"openjoystickdriver/v1alpha2","kind":"Status","status":"Failure","code":")" +
+      send_line(fd, R"({"apiVersion":")" + std::string(api_version_) + R"(","kind":"Status","status":"Failure","code":")" +
                         refuse_code_ + R"(","message":"refused"})");
       return;
     }
 
     send_line(fd,
-              R"({"apiVersion":"openjoystickdriver/v1alpha2","kind":"FeedSession","as":"SDLCompatible"})");
+              R"({"apiVersion":")" + std::string(api_version_) + R"(","kind":"FeedSession","as":"SDLCompatible"})");
 
     while (!stop_) {
       const std::string line = read_line(fd);
       if (line.empty()) return;
       if (line.find("\"kind\":\"Frame\"") != std::string::npos) {
-        ++frames_;
         last_frame_ = line;
+        ++frames_;
       } else if (line.find("\"kind\":\"KeepAlive\"") != std::string::npos) {
         keepalive_ = true;
       } else if (line.find("\"kind\":\"Drain\"") != std::string::npos) {
-        send_line(fd, R"({"apiVersion":"openjoystickdriver/v1alpha2","kind":"Drained"})");
+        send_line(fd, R"({"apiVersion":")" + std::string(api_version_) + R"(","kind":"Drained"})");
         return;
       }
     }
@@ -575,6 +575,7 @@ class FakeEndpoint {
   std::atomic<bool> keepalive_{false};
 
  public:
+  std::string_view api_version_ = kApiVersion;
   std::string hello_;
   std::string feed_request_;
   std::string last_frame_;
@@ -634,8 +635,9 @@ void test_rumble_clamps_out_of_range() {
   }
 }
 
-void test_handshake_success() {
+void check_handshake(std::string_view api_version) {
   FakeEndpoint endpoint;
+  endpoint.api_version_ = api_version;
   check(endpoint.start(), "fake endpoint starts");
 
   FeedClient client;
@@ -648,6 +650,8 @@ void test_handshake_success() {
   const auto result = client.connect(config);
   check(result.ok(), std::string("handshake succeeds: ") + std::string(to_string(result.error)));
   check(client.connected(), "client reports connected");
+  check(endpoint.hello_.find(api_version) != std::string::npos, "Hello uses Challenge version");
+  check(endpoint.feed_request_.find(api_version) != std::string::npos, "FeedRequest uses Challenge version");
   check(endpoint.hello_.find("\"kind\":\"Hello\"") != std::string::npos, "server saw Hello");
   check(endpoint.hello_.find("ojd_test_token") == std::string::npos,
         "token never leaves the client");
@@ -663,10 +667,19 @@ void test_handshake_success() {
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
   }
   check_eq(endpoint.frames_received(), std::size_t{1}, "server received one frame");
+  check(endpoint.last_frame_.find(api_version) != std::string::npos, "Frame uses Challenge version");
   check(endpoint.last_frame_.find("South") != std::string::npos, "frame carried South");
 
   client.disconnect();
   check(!client.connected(), "disconnect clears connected");
+}
+
+void test_handshake_success() {
+  check_handshake(kApiVersion);
+}
+
+void test_ojd_08_handshake_success() {
+  check_handshake(kApiVersion08);
 }
 
 void test_handshake_not_granted() {
@@ -777,6 +790,7 @@ int main() {
   RUN(test_parse_stop_rumble);
   RUN(test_rumble_clamps_out_of_range);
   RUN(test_handshake_success);
+  RUN(test_ojd_08_handshake_success);
   RUN(test_handshake_not_granted);
   RUN(test_handshake_feed_refused);
   RUN(test_connect_missing_socket);

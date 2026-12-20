@@ -15,9 +15,9 @@ void append_key(std::string &out, std::string_view key) {
   out.append("\":");
 }
 
-void append_api_and_kind(std::string &out, std::string_view kind) {
+void append_api_and_kind(std::string &out, std::string_view kind, std::string_view api_version) {
   append_key(out, "apiVersion");
-  detail::append_json_string(out, kApiVersion);
+  detail::append_json_string(out, api_version);
   out.push_back(',');
   append_key(out, "kind");
   detail::append_json_string(out, kind);
@@ -181,11 +181,11 @@ std::string build_token_proof(std::string_view token, std::string_view nonce) {
 }
 
 std::string build_hello_token(std::string_view token_name, std::string_view token,
-                              std::string_view nonce) {
+                              std::string_view nonce, std::string_view api_version) {
   std::string out;
   out.reserve(256);
   out.push_back('{');
-  append_api_and_kind(out, "Hello");
+  append_api_and_kind(out, "Hello", api_version);
   out.push_back(',');
   append_key(out, "scopes");
   out.append("[\"Control\"]");
@@ -199,11 +199,11 @@ std::string build_hello_token(std::string_view token_name, std::string_view toke
   return out;
 }
 
-std::string build_hello_signature_grant() {
+std::string build_hello_signature_grant(std::string_view api_version) {
   std::string out;
   out.reserve(96);
   out.push_back('{');
-  append_api_and_kind(out, "Hello");
+  append_api_and_kind(out, "Hello", api_version);
   out.push_back(',');
   append_key(out, "scopes");
   out.append("[\"Control\"]");
@@ -211,11 +211,11 @@ std::string build_hello_signature_grant() {
   return out;
 }
 
-std::string build_feed_request(Persona persona) {
+std::string build_feed_request(Persona persona, std::string_view api_version) {
   std::string out;
   out.reserve(96);
   out.push_back('{');
-  append_api_and_kind(out, "FeedRequest");
+  append_api_and_kind(out, "FeedRequest", api_version);
   out.push_back(',');
   append_key(out, "as");
   detail::append_json_string(out, to_string(persona));
@@ -223,11 +223,11 @@ std::string build_feed_request(Persona persona) {
   return out;
 }
 
-std::string build_frame(const Frame &frame) {
+std::string build_frame(const Frame &frame, std::string_view api_version) {
   std::string out;
   out.reserve(160);
   out.push_back('{');
-  append_api_and_kind(out, "Frame");
+  append_api_and_kind(out, "Frame", api_version);
 
   if (!frame.buttons.empty()) {
     out.push_back(',');
@@ -281,20 +281,20 @@ std::string build_frame(const Frame &frame) {
   return out;
 }
 
-std::string build_keepalive() {
+std::string build_keepalive(std::string_view api_version) {
   std::string out;
   out.reserve(96);
   out.push_back('{');
-  append_api_and_kind(out, "KeepAlive");
+  append_api_and_kind(out, "KeepAlive", api_version);
   out.push_back('}');
   return out;
 }
 
-std::string build_drain() {
+std::string build_drain(std::string_view api_version) {
   std::string out;
   out.reserve(96);
   out.push_back('{');
-  append_api_and_kind(out, "Drain");
+  append_api_and_kind(out, "Drain", api_version);
   out.push_back('}');
   return out;
 }
