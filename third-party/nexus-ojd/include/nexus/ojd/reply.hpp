@@ -17,6 +17,7 @@ namespace nexus::ojd {
 /// The reply shapes this client acts on.
 struct Reply {
   std::string kind;                 ///< "Challenge", "Welcome", "FeedSession", "Status", ...
+  std::string api_version;          ///< Protocol version advertised by the endpoint.
   std::string version;              ///< OJD instance version, set on Welcome.
   std::string nonce;                ///< Set on Challenge.
   std::string code;                 ///< Set on a Status failure, e.g. "E1002".
